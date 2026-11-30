@@ -90,8 +90,9 @@ android {
             firebaseAppDistribution {
                 // Specifices the release notes file.
                 artifactType = "APK"
-                // The email address of the person responsible for the release.
-                testers = "faridce14@gmail.com, sdiaz4519@gmail.com, didier.sebas80@gmail.com, juarezleonn2000@gmail.com, smithtorresapolinario@gmail.com"
+                testers = providers.gradleProperty("intivaTesters")
+                    .orElse(providers.environmentVariable("FIREBASE_TESTERS"))
+                    .orElse("").get()
                 // Notes for the release.
                 releaseNotes = "Testing Build for Intiva App"
             }
