@@ -28,7 +28,10 @@ class AuthRepositoryImplTest {
     @Test
     fun signUp(): Unit = runTest {
 
-        val request = SignUpRequest("test@mail.com", "1234")
+        val request = SignUpRequest(
+            email = "test@mail.com", password = "1234", name = "Test User",
+            age = 25, phoneNumber = "999999999", bio = "Test profile"
+        )
 
         coEvery {
             authFacadeService.signUp(any())
