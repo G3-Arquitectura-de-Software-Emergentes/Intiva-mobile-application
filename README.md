@@ -29,6 +29,7 @@ For the development of this API, the following technologies were used:
 - Retrofit: A type-safe HTTP client for Android, used for network communication with the backend API.
 - Coroutines: A concurrency framework for Kotlin, used for asynchronous programming in the mobile application.
 - Dagger Hilt: A dependency injection framework for Android, used for managing dependencies in the mobile application.
+- Firebase Cloud Messaging: Receives the push notices of the monthly plan.
 - Navigation Component: A framework for handling navigation in Android applications, used for managing navigation between different screens in the mobile application.
 - ViewModel: A component of the Android Architecture Components, used for managing UI-related data in a lifecycle-conscious way in the mobile application.
 
@@ -45,6 +46,8 @@ The project includes basic documentation and is available in the `docs` folder. 
 - C4 Model Software Architecture Diagrams: includes context, container and component level diagrams to provide an overview of the system architecture and its components.
 - Class Diagrams: includes class diagrams to illustrate the structure of the codebase and the relationships between classes.
 ## PoC: plan mensual con IA
+
+La parte de IA es un asistente financiero respaldado por Gemini en el backend; la app no contiene claves ni llama al modelo directamente. Ofrece dos funciones: el **plan mensual** (borrador editable con límite, aporte previsto y recordatorio que la persona aprueba o descarta) y la **sugerencia de categoría** al registrar un gasto, marcada «(IA)» cuando se acepta. Los avisos llegan en la app y por push.
 
 La app consume las rutas de la PoC a través del Gateway. En el emulador, el build debug usa `http://10.0.2.2:8080/api/v1/`. Se puede cambiar por `-PintivaDebugGateway=...`; para release configurar `-PintivaGateway=https://.../api/v1/` o la variable de entorno `INTIVA_GATEWAY_URL`. Firebase App Distribution toma el valor de la variable del repositorio del mismo nombre.
 
