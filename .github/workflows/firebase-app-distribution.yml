@@ -5,10 +5,26 @@ on:
     branches:
       - 'release/**'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the APK to the configured Firebase testers'
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
 
 jobs:
   distribute:
     runs-on: ubuntu-latest
+    env:
+      INTIVA_GATEWAY_URL: ${{ vars.INTIVA_GATEWAY_URL }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      FIREBASE_TESTERS: ${{ vars.FIREBASE_TESTERS }}
+      FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
 
     steps:
       - name: Checkout repository
@@ -20,7 +36,19 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
+
+      - name: Validate Gateway URL
+        run: |
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+          value = os.environ.get('INTIVA_GATEWAY_URL', '')
+          url = urlsplit(value)
+          if (url.scheme != 'https' or not url.hostname or url.hostname.endswith('.invalid')
+              or url.username or url.password or url.path != '/api/v1/' or url.query or url.fragment):
+              raise SystemExit('Set INTIVA_GATEWAY_URL to the real HTTPS Gateway URL ending in /api/v1/.')
+          PY
 
       - name: Create google-services.json
         env:
@@ -32,8 +60,13 @@ jobs:
           fi
           echo "$GOOGLE_SERVICES_JSON" > app/google-services.json
           jq empty app/google-services.json
+          test -n "$FIREBASE_PROJECT_ID" || { echo 'Missing FIREBASE_PROJECT_ID repository variable.'; exit 1; }
+          test -n "$FIREBASE_APP_ID" || { echo 'Missing FIREBASE_APP_ID repository variable.'; exit 1; }
+          jq -e --arg project "$FIREBASE_PROJECT_ID" '.project_info.project_id == $project' app/google-services.json > /dev/null
+          jq -e --arg id "$FIREBASE_APP_ID" '.client[] | select(.client_info.android_client_info.package_name == "com.resolum.intiva" and .client_info.mobilesdk_app_id == $id)' app/google-services.json > /dev/null
 
       - name: Create Firebase service account file
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
@@ -43,8 +76,10 @@ jobs:
           fi
           echo "$FIREBASE_SERVICE_ACCOUNT" > firebase-service-account.json
           jq empty firebase-service-account.json
+          jq -e --arg project "$FIREBASE_PROJECT_ID" '.project_id == $project and .type == "service_account"' firebase-service-account.json > /dev/null
 
       - name: Set Firebase credentials
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
         run: |
           echo "GOOGLE_APPLICATION_CREDENTIALS=$PWD/firebase-service-account.json" >> $GITHUB_ENV
 
@@ -95,14 +130,14 @@ jobs:
 
       - name: Set app version
         run: |
-          RAW_VERSION="${GITHUB_REF_NAME#release/}"
-
-          if [[ -z "$RAW_VERSION" ]]; then
-            RAW_VERSION="1.0.0"
+          if [[ "$GITHUB_REF_NAME" == release/* ]]; then
+            RAW_VERSION="${GITHUB_REF_NAME#release/}"
+          else
+            RAW_VERSION="3.0.${GITHUB_RUN_NUMBER}"
           fi
 
           VERSION_NAME="${RAW_VERSION#v}"
-          VERSION_CODE="${GITHUB_RUN_NUMBER}"
+          VERSION_CODE="$((1000 + GITHUB_RUN_NUMBER))"
 
           echo "VERSION_NAME=$VERSION_NAME" >> $GITHUB_ENV
           echo "VERSION_CODE=$VERSION_CODE" >> $GITHUB_ENV
@@ -116,15 +151,24 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        env:
-          INTIVA_GATEWAY_URL: ${{ vars.INTIVA_GATEWAY_URL }}
         run: |
           test -n "$INTIVA_GATEWAY_URL"
           ./gradlew assembleRelease
 
+      - name: Save signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: intiva-release-${{ github.run_number }}
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload release to Firebase App Distribution
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew appDistributionUploadRelease
+        run: |
+          test -n "$FIREBASE_TESTERS" || { echo 'Set FIREBASE_TESTERS before publication.'; exit 1; }
+          ./gradlew appDistributionUploadRelease

@@ -52,3 +52,17 @@ La parte de IA es un asistente financiero respaldado por Gemini en el backend; l
 La app consume las rutas de la PoC a través del Gateway. En el emulador, el build debug usa `http://10.0.2.2:8080/api/v1/`. Se puede cambiar por `-PintivaDebugGateway=...`; para release configurar `-PintivaGateway=https://.../api/v1/` o la variable de entorno `INTIVA_GATEWAY_URL`. Firebase App Distribution toma el valor de la variable del repositorio del mismo nombre.
 
 En Inicio, abrir **Agente · Plan mensual**. La app distingue borrador, aplicación, confirmación y error. El botón de consulta recupera el estado y el aviso del plan. En el formulario de gastos personales, **Sugerir categoría con IA** ofrece una categoría que se puede aceptar o cambiar; el botón de guardar sigue siendo la única acción que registra el movimiento.
+
+## Firebase del equipo actual
+
+El proyecto es **Intiva Emergentes** (`intiva-emergentes`), con paquete Android `com.resolum.intiva` y Firebase App ID `1:34979036796:android:7a079b93764466a39d53f9`. El archivo Android nuevo se coloca en `app/google-services.json` y permanece fuera de Git; CI lo obtiene del secreto `GOOGLE_SERVICES_JSON`. La cuenta privada de Firebase Admin se guarda únicamente en `FIREBASE_SERVICE_ACCOUNT`, nunca en el repositorio ni dentro del APK.
+
+En GitHub Actions, configurar las variables `FIREBASE_PROJECT_ID=intiva-emergentes`, `FIREBASE_APP_ID` con el ID anterior y `FIREBASE_TESTERS` con los destinatarios autorizados. Actualmente se distribuye solo a `didier.sebas80@gmail.com`; el build ya no contiene la lista del equipo anterior. La cuenta de servicio necesita acceso a App Distribution. La URL HTTPS real del Gateway debe estar en `INTIVA_GATEWAY_URL`. La firma sigue usando `KEYSTORE_BASE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` y `KEY_PASSWORD`; cambiar Firebase no exige cambiar esa firma.
+
+Como no había una firma de publicación disponible para el equipo actual, se preparó una firma propia para esta entrega y se configuraron esos cuatro secretos. Conservar el respaldo privado de la firma para las siguientes actualizaciones. Un APK firmado con esta clave no puede actualizar directamente otro firmado con una clave distinta; esto depende de la firma, no de Firebase.
+
+El workflow compila y conserva el APK como artefacto de Actions. Publicar en App Distribution requiere ejecutarlo manualmente con `publish=true`; sin esa opción no sube la versión ni envía invitaciones. Una URL vacía o de ejemplo se rechaza antes de compilar. También se comprueba que los dos JSON correspondan al proyecto configurado y que el paquete Android sea el correcto.
+
+Tras instalar un APK compilado con el Firebase nuevo, iniciar sesión y aceptar notificaciones para registrar un token nuevo. Los tokens del Firebase anterior no permiten enviar desde el nuevo proyecto. El login, los gastos y los planes continúan en la API de AWS/PostgreSQL; Gemini y la URL del Gateway no cambian por esta migración.
+
+Los enlaces de invitación reconocen los dominios del proyecto definido en el JSON, además del esquema `intiva://`. Se conserva la lectura de enlaces antiguos para compatibilidad; esto no envía notificaciones al proyecto anterior. Los dominios HTTPS nuevos no alojan una página por sí solos: Firebase Hosting y los enlaces verificados de Android requieren una configuración aparte si se necesita que las invitaciones funcionen como páginas web cuando la app no está instalada.
