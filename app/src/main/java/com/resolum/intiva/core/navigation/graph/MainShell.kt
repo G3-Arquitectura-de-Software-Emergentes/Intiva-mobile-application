@@ -104,6 +104,7 @@ fun MainShell(
 
             composable(NavRoutes.TRANSACTIONS) {
                 TransactionsScreen(
+                    onNavigateToNotifications = { shellNavController.navigate(NavRoutes.IN_APP_NOTIFICATIONS) },
                     onNavigateToTransactionDetail = { transactionId ->
                         shellNavController.navigate(NavRoutes.transactionDetail(transactionId))
                     }
@@ -117,6 +118,7 @@ fun MainShell(
                     ?: return@composable
                 TransactionDetailScreen(
                     transactionId = transactionId,
+                    onNavigateToHelp = { shellNavController.navigate(NavRoutes.HELP) },
                     onNavigateBack = { shellNavController.popBackStack() }
                 )
             }

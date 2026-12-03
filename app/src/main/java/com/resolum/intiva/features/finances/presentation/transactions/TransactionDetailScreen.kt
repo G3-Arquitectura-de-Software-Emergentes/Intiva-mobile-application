@@ -1,6 +1,9 @@
 package com.resolum.intiva.features.finances.presentation.transactions
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +64,7 @@ import java.util.Locale
 fun TransactionDetailScreen(
     transactionId: Long,
     onNavigateBack: () -> Unit,
+    onNavigateToHelp: () -> Unit = {},
     viewModel: TransactionViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -113,6 +117,7 @@ fun TransactionDetailScreen(
                 is UiState.Success -> {
                     TransactionDetailContent(
                         transaction = state.data,
+                        onNavigateToHelp = onNavigateToHelp,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -135,6 +140,7 @@ fun TransactionDetailScreen(
 @Composable
 private fun TransactionDetailContent(
     transaction: Transaction,
+    onNavigateToHelp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isIncome = transaction.transactionType == TransactionType.INCOME.name
@@ -189,10 +195,10 @@ private fun TransactionDetailContent(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        ShareButton()
+        ShareButton(transaction)
 
         TextButton(
-            onClick = { /* TODO */ },
+            onClick = onNavigateToHelp,
             modifier = Modifier.padding(top = 18.dp, bottom = 22.dp)
         ) {
             Icon(
@@ -326,13 +332,24 @@ private fun DetailRow(
 }
 
 @Composable
-private fun ShareButton() {
+private fun ShareButton(transaction: Transaction) {
+    val context = LocalContext.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(64.dp)
             .clip(RoundedCornerShape(30.dp))
+            .clickable {
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT,
+                        "Movimiento Intiva #${transaction.id}\n${transaction.description}\n" +
+                            "${transaction.currencyCode} ${transaction.amount}\n${transaction.registeredAt.orEmpty()}")
+                }
+                context.startActivity(Intent.createChooser(share, "Compartir movimiento"))
+            }
             .background(IntivaColors.PrimaryAction),
+            // The chooser lets the user select the recipient; nothing is sent automatically.
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

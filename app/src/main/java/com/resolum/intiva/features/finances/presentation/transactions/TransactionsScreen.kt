@@ -73,7 +73,8 @@ fun TransactionsScreen(
     viewModel: TransactionViewModel = hiltViewModel(),
     profileViewModel: ProfileViewModel = hiltViewModel(),
     categoryViewModel: CategoryViewModel = hiltViewModel(),
-    onNavigateToTransactionDetail: (Long) -> Unit = {}
+    onNavigateToTransactionDetail: (Long) -> Unit = {},
+    onNavigateToNotifications: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val profileUiState by profileViewModel.uiState.collectAsState()
@@ -177,7 +178,7 @@ fun TransactionsScreen(
                             modifier = Modifier.size(26.dp)
                         )
                     }
-                    IconButton(onClick = { /* TODO */ }) {
+                    IconButton(onClick = onNavigateToNotifications) {
                         Icon(
                             imageVector = Icons.Default.NotificationsNone,
                             contentDescription = "Notifications",
