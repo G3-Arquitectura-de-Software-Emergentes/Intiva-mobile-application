@@ -61,12 +61,17 @@ fun InviteMemberScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val firebaseProjectId = context.getString(com.resolum.intiva.R.string.project_id)
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     // Converts the backend HTTPS link to the custom scheme so Android opens the app
     fun toAppLink(httpsLink: String): String {
         return httpsLink
+            .replace("https://$firebaseProjectId.web.app/lander", "intiva://lander")
+            .replace("https://$firebaseProjectId.web.app/join", "intiva://join")
+            .replace("https://$firebaseProjectId.firebaseapp.com/lander", "intiva://lander")
+            .replace("https://$firebaseProjectId.firebaseapp.com/join", "intiva://join")
             .replace("https://intiva.app/lander", "intiva://lander")
             .replace("https://intiva.app/join", "intiva://join")
             .replace("https://intiva-1406c.web.app/lander", "intiva://lander")

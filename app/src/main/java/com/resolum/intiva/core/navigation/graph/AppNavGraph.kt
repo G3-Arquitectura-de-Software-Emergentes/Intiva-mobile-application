@@ -2,6 +2,7 @@ package com.resolum.intiva.core.navigation.graph
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -32,6 +33,7 @@ fun AppNavGraph(
     startDestination: String = Screen.Splash.route,
     modifier: Modifier = Modifier,
 ) {
+    val firebaseProjectId = LocalContext.current.getString(com.resolum.intiva.R.string.project_id)
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -146,6 +148,10 @@ fun AppNavGraph(
                 navDeepLink { uriPattern = "https://intiva.vercel.app/lander?token={token}" },
                 navDeepLink { uriPattern = "https://intiva.vercel.app/join?token={token}" },
                 navDeepLink { uriPattern = "https://intiva-1406c.web.app/lander?token={token}" },
+                navDeepLink { uriPattern = "https://$firebaseProjectId.web.app/lander?token={token}" },
+                navDeepLink { uriPattern = "https://$firebaseProjectId.web.app/join?token={token}" },
+                navDeepLink { uriPattern = "https://$firebaseProjectId.firebaseapp.com/lander?token={token}" },
+                navDeepLink { uriPattern = "https://$firebaseProjectId.firebaseapp.com/join?token={token}" },
                 navDeepLink { uriPattern = "intiva://lander?token={token}" },
                 navDeepLink { uriPattern = "intiva://join?token={token}" }
             )

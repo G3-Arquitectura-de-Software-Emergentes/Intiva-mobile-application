@@ -1,5 +1,6 @@
 package com.resolum.intiva.core.navigation.graph
 
+import com.resolum.intiva.features.agent.presentation.PlanScreen
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -97,8 +98,13 @@ fun MainShell(
                 )
             }
 
+            composable(NavRoutes.MONTHLY_PLAN) {
+                PlanScreen(onBack = { shellNavController.popBackStack() })
+            }
+
             composable(NavRoutes.TRANSACTIONS) {
                 TransactionsScreen(
+                    onNavigateToNotifications = { shellNavController.navigate(NavRoutes.IN_APP_NOTIFICATIONS) },
                     onNavigateToTransactionDetail = { transactionId ->
                         shellNavController.navigate(NavRoutes.transactionDetail(transactionId))
                     }
@@ -112,6 +118,7 @@ fun MainShell(
                     ?: return@composable
                 TransactionDetailScreen(
                     transactionId = transactionId,
+                    onNavigateToHelp = { shellNavController.navigate(NavRoutes.HELP) },
                     onNavigateBack = { shellNavController.popBackStack() }
                 )
             }

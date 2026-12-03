@@ -1,5 +1,12 @@
 package com.resolum.intiva.features.finances.presentation.transactions
 
+import androidx.compose.runtime.rememberCoroutineScope
+import com.resolum.intiva.core.ui.snackbar.SnackBarType
+import com.resolum.intiva.core.ui.snackbar.SnackBarVisualsWithType
+import com.resolum.intiva.features.agent.presentation.CategorySuggestionViewModel
+import com.resolum.intiva.features.agent.presentation.components.AiCategorySuggestion
+import kotlinx.coroutines.launch
+import com.resolum.intiva.features.paymentmethodsandcategories.presentation.category.CategoryViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -82,11 +89,18 @@ fun TransactionFormScreen(
     viewModel: TransactionViewModel = hiltViewModel(),
     onboardingViewModel: OnboardingViewModel = hiltViewModel()
 ) {
+    val suggestionModel: CategorySuggestionViewModel = hiltViewModel()
+    val categoryModel: CategoryViewModel = hiltViewModel()
+    val suggestion by suggestionModel.state.collectAsState()
+    val categoryState by categoryModel.uiState.collectAsState()
+    var description by remember { mutableStateOf("") }
+    var aiCategorized by remember { mutableStateOf(false) }
     var amountText by remember { mutableStateOf("0") }
     var selectedCategory by remember { mutableStateOf<Category?>(null) }
     var selectedAccount by remember { mutableStateOf<FinancialAccount?>(null) }
     val uiState by viewModel.uiState.collectAsState()
     val snackBarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     var saveButtonRect by remember { mutableStateOf<Rect?>(null) }
     var categoryRect by remember { mutableStateOf<Rect?>(null) }
@@ -248,6 +262,30 @@ fun TransactionFormScreen(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 20.dp)
                 ) {
+                    if (transactionType == TransactionType.EXPENSE && ownerType == OwnerType.INDIVIDUAL && !isOnboardingActive) {
+                        val value = amountToSend.toBigDecimalOrNull()
+                        val proposed = categoryState.categories.find { it.id == suggestion.result?.categoryId && it.isActive }
+                        AiCategorySuggestion(
+                            description = description,
+                            onDescriptionChange = { description = it.take(180); suggestionModel.clear() },
+                            canSuggest = description.isNotBlank() && value != null && value.signum() > 0,
+                            busy = suggestion.busy,
+                            onSuggest = { value?.let { suggestionModel.suggest(description, it) } },
+                            suggestedCategory = proposed?.name,
+                            unavailable = proposed == null && (suggestion.unavailable || suggestion.result != null),
+                            onUseSuggestion = {
+                                selectedCategory = proposed
+                                aiCategorized = proposed != null
+                                suggestionModel.clear()
+                                scope.launch {
+                                    snackBarHostState.showSnackbar(
+                                        SnackBarVisualsWithType("Categoría sugerida aplicada", SnackBarType.Success)
+                                    )
+                                }
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -257,8 +295,11 @@ fun TransactionFormScreen(
                     ) {
                         CategoryGrid(
                             selectedCategory = selectedCategory,
+                            viewModel = categoryModel,
                             onCategorySelected = { category ->
                                 selectedCategory = category
+                                aiCategorized = false
+                                suggestionModel.clear()
                                 if (onboardingState.step == FirstTransactionTutorialStep.SELECT_CATEGORY) {
                                     showLocalEnterAmountStep = true
                                 }
@@ -281,12 +322,15 @@ fun TransactionFormScreen(
                         NumPad(
                             onNumberClick = { digit ->
                                 amountText = appendDigit(amountText, digit)
+                                suggestionModel.clear()
                             },
                             onDecimalClick = {
                                 if (!amountText.contains(".")) amountText = "$amountText."
+                                suggestionModel.clear()
                             },
                             onDeleteClick = {
                                 amountText = deleteDigit(amountText)
+                                suggestionModel.clear()
                             }
                         )
                     }
@@ -311,7 +355,9 @@ fun TransactionFormScreen(
                                         category = selectedCategory,
                                         account = selectedAccount,
                                         transactionType = transactionType,
-                                        ownerType = ownerType.name
+                                        ownerType = ownerType.name,
+                                        description = description,
+                                        aiCategorized = aiCategorized
                                     )
                                 }
                             }

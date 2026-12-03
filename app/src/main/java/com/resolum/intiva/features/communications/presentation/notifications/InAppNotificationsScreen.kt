@@ -1,6 +1,9 @@
 package com.resolum.intiva.features.communications.presentation.notifications
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -16,6 +19,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,6 +36,29 @@ fun InAppNotificationsScreen(
     viewModel: InAppNotificationsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val actionError by viewModel.actionError.collectAsState()
+    var selected by remember { mutableStateOf<InAppNotificationUiState?>(null) }
+
+    selected?.let { notification ->
+        AlertDialog(
+            onDismissRequest = { selected = null },
+            title = { Text(notification.title) },
+            text = {
+                Column {
+                    Text(notification.message)
+                    actionError?.let { Text(it, color = IntivaColors.StatusError) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selected = null }) { Text("Cerrar") }
+            },
+            dismissButton = {
+                if (actionError != null) {
+                    TextButton(onClick = { viewModel.markRead(notification.id) }) { Text("Reintentar") }
+                }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -67,7 +96,10 @@ fun InAppNotificationsScreen(
                 is InAppNotificationsScreenState.Success -> {
                     InAppNotificationsContent(
                         groupedNotifications = state.groupedNotifications,
-                        onNotificationClick = { /* TODO: handle navigation to detail */ }
+                        onNotificationClick = {
+                            selected = it
+                            viewModel.markRead(it.id, it.isRead)
+                        }
                     )
                 }
                 is InAppNotificationsScreenState.Error -> {

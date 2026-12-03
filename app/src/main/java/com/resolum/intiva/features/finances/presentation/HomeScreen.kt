@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.resolum.intiva.core.navigation.routes.NavRoutes
+import com.resolum.intiva.features.agent.presentation.components.AgentHomeCard
 import com.resolum.intiva.core.common.state.UiState
 import com.resolum.intiva.core.ui.snackbar.IntivaSnackBarHost
 import com.resolum.intiva.core.ui.snackbar.SnackBarType
@@ -398,6 +399,10 @@ fun HomeScreen(
                             onOpenAlert = onNavigateToSpendingLimitAlert
                         )
                     }
+                }
+
+                item {
+                    AgentHomeCard(onClick = { navController.navigate(NavRoutes.MONTHLY_PLAN) })
                 }
 
                 item {

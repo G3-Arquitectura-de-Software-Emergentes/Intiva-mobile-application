@@ -36,6 +36,22 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="miapp" android:host="invite" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="intiva" android:host="lander" />
+                <data android:scheme="intiva" android:host="join" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="intiva-emergentes.web.app" android:pathPrefix="/lander" />
+                <data android:scheme="https" android:host="intiva-emergentes.web.app" android:pathPrefix="/join" />
+                <data android:scheme="https" android:host="intiva-emergentes.firebaseapp.com" android:pathPrefix="/lander" />
+                <data android:scheme="https" android:host="intiva-emergentes.firebaseapp.com" android:pathPrefix="/join" />
+            </intent-filter>
         </activity>
 
         <service
