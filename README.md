@@ -1,5 +1,11 @@
 # Intiva Mobile Application
 
+## Local delivery fixes (2 December 2026)
+
+The AI planning increment is integrated with the existing main-line application. The transaction bell opens in-app notifications; selecting a notification shows its full message and persists READ through `PATCH /api/v1/notifications/{id}/read`. A failed request remains visible and can be retried. The transaction sharing control opens Android's chooser, and the help control opens the existing help center; it does not submit a support ticket.
+
+Password recovery and Google sign-in remain unsupported by the current API and are not presented as completed. Local checks use `testDebugUnitTest` and `assembleDebug`; these do not prove device push delivery. The new read endpoint must be deployed in the backend before verifying this increment against AWS. No Firebase distribution or deployment is triggered by these local commands.
+
 This repository contains the mobile application for the Intiva Platform, which is a platform for managing expenses, savings and incomes.
 The mobile application is built using Kotlin and Jetpack Compose and provides a user-friendly interface for users to interact with the features.
 It also uses Room for local data storage and Retrofit for network communication with the backend API.
