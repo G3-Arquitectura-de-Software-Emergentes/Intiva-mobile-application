@@ -15,6 +15,10 @@ class InAppNotificationRepositoryImpl @Inject constructor(
     private val service: InAppNotificationService
 ) : BaseRepository(), InAppNotificationRepository {
 
+    override suspend fun markRead(notificationId: Long): NetworkResult<Unit> = safeCall {
+        service.markRead(notificationId)
+    }
+
     override suspend fun getNotifications(userId: Long): NetworkResult<List<InAppNotification>> = safeCall {
         val response = service.getNotifications(userId)
         response.data.map { it.toDomain() }

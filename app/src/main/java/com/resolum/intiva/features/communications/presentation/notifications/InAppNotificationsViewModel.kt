@@ -4,6 +4,7 @@ import com.resolum.intiva.core.common.viewmodel.BaseViewModel
 import com.resolum.intiva.core.network.model.NetworkResult
 import com.resolum.intiva.features.communications.domain.models.InAppNotification
 import com.resolum.intiva.features.communications.domain.usecase.GetNotificationsUseCase
+import com.resolum.intiva.features.communications.domain.repositories.InAppNotificationRepository
 import com.resolum.intiva.features.iam.domain.repositories.SessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,11 +18,25 @@ import javax.inject.Inject
 @HiltViewModel
 class InAppNotificationsViewModel @Inject constructor(
     private val getNotificationsUseCase: GetNotificationsUseCase,
-    private val sessionRepository: SessionRepository
+    private val sessionRepository: SessionRepository,
+    private val notificationRepository: InAppNotificationRepository
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow<InAppNotificationsScreenState>(InAppNotificationsScreenState.Loading)
     val uiState: StateFlow<InAppNotificationsScreenState> = _uiState.asStateFlow()
+    private val _actionError = MutableStateFlow<String?>(null)
+    val actionError: StateFlow<String?> = _actionError.asStateFlow()
+
+    fun markRead(notificationId: Long, alreadyRead: Boolean = false) {
+        _actionError.value = null
+        if (alreadyRead) return
+        safeLaunch {
+            when (val result = notificationRepository.markRead(notificationId)) {
+                is NetworkResult.Success -> loadNotifications()
+                is NetworkResult.Error -> _actionError.value = "No se pudo marcar como leída. Inténtalo de nuevo."
+            }
+        }
+    }
 
     init {
         loadNotifications()
